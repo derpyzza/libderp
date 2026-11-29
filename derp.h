@@ -144,8 +144,8 @@ typedef struct d_bucket {
 
 typedef struct d_arena {
   int allocations; // total allocations done
-  d_bucket * head;
-  d_bucket * tail;
+  d_bucket * root;
+  d_bucket * cur;
 
   isize bucket_size;
 

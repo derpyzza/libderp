@@ -1,6 +1,7 @@
 #include "derp.h"
 #include <stddef.h>
 
+#define DARENA_ALIGN 16
 
 void* darena_allocator_alloc(isize len, bool clean, d_alloc_data data) {
   d_arena * arena = (d_arena*)data.ctx;
@@ -47,55 +48,65 @@ d_arena darena_init(isize size, d_allocator alloc) {
   out.alloc = alloc;
   out.bucket_size = size;
   d_bucket * buck = dbucket_new(size, out.alloc);
-  out.head = buck;
-  out.tail = buck;
+  out.root = buck;
+  out.cur  = buck;
   out.allocations = 0;
   return out;
 }
 
+static isize pad_align(const d_bucket * b) {
+  usize p = (usize)&b->data[b->index];
+  usize a = (p + DARENA_ALIGN - 1) & ~(uintptr_t)(DARENA_ALIGN - 1);
+  return (isize)((a - p) / sizeof(isize));
+}
+
 void * darena_alloc (d_arena *buf, isize size) {
   if(size < 0) return NULL;
-  isize _size = (size + sizeof(size) - 1) / sizeof(isize);
+  isize words = (size + sizeof(isize) - 1) / sizeof(isize);
+  isize need = words + DARENA_ALIGN;
 
-  if(buf->tail == NULL) {
-    buf->tail = dbucket_new(MAX(buf->bucket_size, _size), buf->alloc);
-    if(!buf->tail) return NULL;
+  if(buf->cur == NULL) {
+    buf->cur = dbucket_new(MAX(buf->bucket_size, need), buf->alloc);
+    if(!buf->cur) return NULL;
+    if(!buf->root) buf->root = buf->cur;
   }
 
-  while(buf->tail->index + _size > buf->tail->size && buf->tail->next != NULL ) {
-    buf->tail = buf->tail->next;
+  while(buf->cur->index + pad_align(buf->cur) + words > buf->cur->size && buf->cur->next != NULL ) {
+    buf->cur = buf->cur->next;
   }
 
-  if (buf->tail->index + _size > buf->tail->size) {
-    d_bucket * nb = dbucket_new(MAX(buf->bucket_size, _size), buf->alloc);
+  if (buf->cur->index + pad_align(buf->cur) + words > buf->cur->size) {
+    d_bucket * nb = dbucket_new(MAX(buf->bucket_size, need), buf->alloc);
     if(!nb) return NULL;
-    buf->tail->next = nb;
-    buf->tail = nb;
+    buf->cur->next = nb;
+    buf->cur = nb;
   }
 
-  void *result = &buf->tail->data[buf->tail->index];
-  buf->tail->index += _size;
+  buf->cur->index += pad_align(buf->cur);
+  void *result = &buf->cur->data[buf->cur->index];
+  buf->cur->index += words;
   buf->allocations++;
 
   return result;
 }
 
 void darena_clear ( d_arena* buf ) {
-  for (d_bucket * b = buf->head; b != NULL; b = b->next ) {
+  for (d_bucket * b = buf->root; b != NULL; b = b->next ) {
     b->index = 0;
   }
-
-  buf->tail = buf->head;
+  buf->allocations = 0;
+  buf->cur = buf->root;
 }
 
 void darena_free (d_arena* buf) {
-  d_bucket * b = buf->head;
+  d_bucket * b = buf->root;
   while ( b ) {
     d_bucket * next = b->next;
     dalloc_free(buf->alloc, b);
     b = next;
   }
 
-  buf->head = NULL;
-  buf->tail = NULL;
+  buf->allocations = 0;
+  buf->root = NULL;
+  buf->cur = NULL;
 }
