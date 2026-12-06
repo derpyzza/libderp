@@ -140,6 +140,13 @@ dbuf_dstr dstr_split_lines(dstr src, d_allocator alloc) {
 	return dstr_split_tokens(src, "\n", alloc);
 }
 
+
+bool dstr_starts_with(dstr str, const char* st) {
+	isize len = strlen(st);
+	if(str.len < len) return false;
+	return strncmp(str.cptr, st, len) == 0;
+}
+
 u8 d_char_to_digit(char c) {
 	return c - '0';
 }
