@@ -142,4 +142,10 @@
                        .elem_size = sizeof(T)};                                \
     _dbuf_clone(buf, _src);                                                    \
     return dest;                                                               \
-  }
+  }                                                                            \
+                                                                               \
+  static DATTR_UNUSED inline void dbuf_##N##_clear(dbuf_##N *d) {              \
+    dbuf_data buf = {0};                                                       \
+    __pop_dbuf_data(buf, *d, T);                                               \
+    _dbuf_clear(buf);                                                          \
+  }\

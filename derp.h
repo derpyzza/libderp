@@ -318,104 +318,115 @@ void _dbuf_clone ( dbuf_data dest, dbuf src );
 
 // free dbuf
 void _dbuf_free ( dbuf_data data );
+void _dbuf_clear ( dbuf_data data );
 
 // dbuf_print
 // dbuf_sort
 // dbuf_insert_array := insert N items into middle of array
 // dbuf_remove_n_items := remove N items from middle of array
 
-#define dbuf_make(vecptr, type, size)                                          \
-  _dbuf_make(size, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,           \
-                               .len = &(vecptr)->len,                          \
-                               .cur = &(vecptr)->cur,                          \
-                               .elem_size = sizeof(type),                      \
-                               .alloc = (vecptr)->alloc})
-#define dbuf_init(vecptr, type, from, size)                                    \
-  _dbuf_init((const void *[]){(const void *)(from)}, size,                     \
-             (dbuf_data){.data_ptr = (void **)&(vecptr)->data,                 \
-                         .len = &(vecptr)->len,                                \
-                         .cur = &(vecptr)->cur,                                \
-                         .elem_size = sizeof(type),                            \
-                         .alloc = (vecptr)->alloc})
+#define dbuf_make(VECPTR, TYPE, SIZE)                                          \
+  _dbuf_make((SIZE), (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,         \
+                                 .len = &(VECPTR)->len,                        \
+                                 .cur = &(VECPTR)->cur,                        \
+                                 .elem_size = sizeof((TYPE)),                  \
+                                 .alloc = (VECPTR)->alloc})
+#define dbuf_init(VECPTR, TYPE, FROM, SIZE)                                    \
+  _dbuf_init((const void *[]){(const void *)(FROM)}, (SIZE),                   \
+             (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                 \
+                         .len = &(VECPTR)->len,                                \
+                         .cur = &(VECPTR)->cur,                                \
+                         .elem_size = sizeof((TYPE)),                          \
+                         .alloc = (VECPTR)->alloc})
 
-#define dbuf_make_alloc(vecptr, type, _size, _alloc)                           \
-  _dbuf_make(_size, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,          \
-                                .len = &(vecptr)->len,                         \
-                                .cur = &(vecptr)->cur,                         \
-                                .elem_size = sizeof(type),                     \
-                                .alloc = _alloc})
-#define dbuf_init_alloc(vecptr, type, _from, _size, _alloc)                    \
-  _dbuf_init((const void *[]){(const void *)(_from)}, _size,                   \
-             (dbuf_data){.data_ptr = (void **)&(vecptr)->data,                 \
-                         .len = &(vecptr)->len,                                \
-                         .cur = &(vecptr)->cur,                                \
-                         .elem_size = sizeof(type),                            \
-                         .alloc = _alloc})
-#define dbuf_push(vecptr, type, item)                                          \
-  _dbuf_push(&(type){item}, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,  \
-                                        .len = &(vecptr)->len,                 \
-                                        .cur = &(vecptr)->cur,                 \
-                                        .elem_size = sizeof(type),             \
-                                        .alloc = (vecptr)->alloc})
-#define dbuf_pop(vecptr, type)                                                 \
-  _dbuf_pop((dbuf_data){.data_ptr = (void **)&(vecptr)->data,                  \
-                        .len = &(vecptr)->len,                                 \
-                        .cur = &(vecptr)->cur,                                 \
-                        .elem_size = sizeof(type),                             \
-                        .alloc = (vecptr)->alloc})
-#define dbuf_get(vecptr, type, id)                                             \
-  _dbuf_get(id, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,              \
-                            .len = &(vecptr)->len,                             \
-                            .cur = &(vecptr)->cur,                             \
-                            .elem_size = sizeof(type),                         \
-                            .alloc = (vecptr)->alloc})
-#define dbuf_set(vecptr, type, id, item)                                       \
-  _dbuf_set(id, &(type){item},                                                 \
-            (dbuf_data){.data_ptr = (void **)&(vecptr)->data,                  \
-                        .len = &(vecptr)->len,                                 \
-                        .cur = &(vecptr)->cur,                                 \
-                        .elem_size = sizeof(type),                             \
-                        .alloc = (vecptr)->alloc})
-#define dbuf_insert(vecptr, type, item, id)                                    \
-  _dbuf_insert((void *)&(type){item}, id,                                      \
-               (dbuf_data){.data_ptr = (void **)&(vecptr)->data,               \
-                           .len = &(vecptr)->len,                              \
-                           .cur = &(vecptr)->cur,                              \
-                           .elem_size = sizeof(type),                          \
-                           .alloc = (vecptr)->alloc})
-#define dbuf_remove(vecptr, type, id)                                          \
-  _dbuf_remove(id, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,           \
-                               .len = &(vecptr)->len,                          \
-                               .cur = &(vecptr)->cur,                          \
-                               .elem_size = sizeof(type),                      \
-                               .alloc = (vecptr)->alloc})
+#define dbuf_make_alloc(VECPTR, TYPE, SIZE, ALLOC)                             \
+  _dbuf_make((SIZE), (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,         \
+                                 .len = &(VECPTR)->len,                        \
+                                 .cur = &(VECPTR)->cur,                        \
+                                 .elem_size = sizeof((TYPE)),                  \
+                                 .alloc = (ALLOC)})
+#define dbuf_init_alloc(VECPTR, TYPE, FROM, SIZE, ALLOC)                       \
+  _dbuf_init((const void *[]){(const void *)(FROM)}, SIZE,                     \
+             (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                 \
+                         .len = &(VECPTR)->len,                                \
+                         .cur = &(VECPTR)->cur,                                \
+                         .elem_size = sizeof((TYPE)),                          \
+                         .alloc = (ALLOC)})
+#define dbuf_push(VECPTR, TYPE, ITEM)                                          \
+  _dbuf_push(&(TYPE){ITEM}, (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,  \
+                                        .len = &(VECPTR)->len,                 \
+                                        .cur = &(VECPTR)->cur,                 \
+                                        .elem_size = sizeof((TYPE)),           \
+                                        .alloc = (VECPTR)->alloc})
+#define dbuf_pop(VECPTR, TYPE)                                                 \
+  _dbuf_pop((dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                  \
+                        .len = &(VECPTR)->len,                                 \
+                        .cur = &(VECPTR)->cur,                                 \
+                        .elem_size = sizeof((TYPE)),                           \
+                        .alloc = (VECPTR)->alloc})
+#define dbuf_get(VECPTR, TYPE, ID)                                             \
+  _dbuf_get((ID), (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,            \
+                              .len = &(VECPTR)->len,                           \
+                              .cur = &(VECPTR)->cur,                           \
+                              .elem_size = sizeof((TYPE)),                     \
+                              .alloc = (VECPTR)->alloc})
+#define dbuf_set(VECPTR, TYPE, ID, ITEM)                                       \
+  _dbuf_set((ID), &(TYPE){(ITEM)},                                             \
+            (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                  \
+                        .len = &(VECPTR)->len,                                 \
+                        .cur = &(VECPTR)->cur,                                 \
+                        .elem_size = sizeof((TYPE)),                           \
+                        .alloc = (VECPTR)->alloc})
+#define dbuf_insert(VECPTR, TYPE, ITEM, ID)                                    \
+  _dbuf_insert((void *)&(TYPE){(ITEM)}, (ID),                                  \
+               (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,               \
+                           .len = &(VECPTR)->len,                              \
+                           .cur = &(VECPTR)->cur,                              \
+                           .elem_size = sizeof((TYPE)),                        \
+                           .alloc = (VECPTR)->alloc})
+#define dbuf_remove(VECPTR, TYPE, ID)                                          \
+  _dbuf_remove((ID), (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,         \
+                                 .len = &(VECPTR)->len,                        \
+                                 .cur = &(VECPTR)->cur,                        \
+                                 .elem_size = sizeof((TYPE)),                  \
+                                 .alloc = (VECPTR)->alloc})
 
-#define dbuf_append(vecptr, type, arr, len)                                    \
-  _dbuf_append((void **)arr, len,                                              \
-               (dbuf_data){.data_ptr = (void **)&(vecptr)->data,               \
-                           .len = &(vecptr)->len,                              \
-                           .cur = &(vecptr)->cur,                              \
-                           .elem_size = sizeof(type),                          \
-                           .alloc = (vecptr)->alloc})
+#define dbuf_append(VECPTR, TYPE, ARR, LEN)                                    \
+  _dbuf_append((void **)(ARR), (LEN),                                          \
+               (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,               \
+                           .len = &(VECPTR)->len,                              \
+                           .cur = &(VECPTR)->cur,                              \
+                           .elem_size = sizeof((TYPE)),                        \
+                           .alloc = (VECPTR)->alloc})
 
-#define dbuf_prepend(vecptr, type, arr, len)                                   \
-  _dbuf_prepend((void **)arr, len,                                             \
-                (dbuf_data){.data_ptr = (void **)&(vecptr)->data,              \
-                            .len = &(vecptr)->len,                             \
-                            .cur = &(vecptr)->cur,                             \
-                            .elem_size = sizeof(type),                         \
-                            .alloc = (vecptr)->alloc})
+#define dbuf_prepend(VECPTR, TYPE, ARR, LEN)                                   \
+  _dbuf_prepend((void **)(ARR), (LEN),                                         \
+                (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,              \
+                            .len = &(VECPTR)->len,                             \
+                            .cur = &(VECPTR)->cur,                             \
+                            .elem_size = sizeof((TYPE)),                       \
+                            .alloc = (VECPTR)->alloc})
 
-#define dbuf_reserve(vecptr, type, len)                                        \
-  _dbuf_reserve(len, (dbuf_data){.data_ptr = (void **)&(vecptr)->data,         \
-                                 .len = &(vecptr)->len,                        \
-                                 .cur = &(vecptr)->cur,                        \
-                                 .elem_size = sizeof(type),                    \
-                                 .alloc = (vecptr)->alloc})
+#define dbuf_reserve(VECPTR, TYPE, LEN)                                        \
+  _dbuf_reserve((LEN), (dbuf_data){.data_ptr = (void **)&(VECPTR)->data,       \
+                                   .len = &(VECPTR)->len,                      \
+                                   .cur = &(VECPTR)->cur,                      \
+                                   .elem_size = sizeof((TYPE)),                \
+                                   .alloc = (VECPTR)->alloc})
 
-#define dbuf_free(vecptr)                                                      \
-  _dbuf_free((dbuf_data){.data_ptr = (void **)&(vecptr)->data,                 \
-                         .alloc = (vecptr)->alloc})
+#define dbuf_free(VECPTR)                                                      \
+  _dbuf_free((dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                 \
+                         .len = &(VECPTR)->len,                                \
+                         .cur = &(VECPTR)->cur,                                \
+                         .elem_size = sizeof((TYPE)),                          \
+                         .alloc = (VECPTR)->alloc})
+
+#define dbuf_clear(VECPTR)                                                     \
+  _dbuf_clear((dbuf_data){.data_ptr = (void **)&(VECPTR)->data,                \
+                          .len = &(VECPTR)->len,                               \
+                          .cur = &(VECPTR)->cur,                               \
+                          .elem_size = sizeof((TYPE)),                         \
+                          .alloc = (VECPTR)->alloc})
 
 // === DSTR ===
 

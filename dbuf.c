@@ -194,3 +194,7 @@ void _dbuf_clone ( dbuf_data dest, dbuf src ) {
 void _dbuf_free ( dbuf_data data ) {
 	dalloc_free((data.alloc), *data.data_ptr);
 }
+
+void _dbuf_clear ( dbuf_data data ) {
+	*data.cur = 0;
+}
