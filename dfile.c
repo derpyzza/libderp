@@ -43,6 +43,7 @@ dstr dfile_read_alloc (const char* path, d_allocator alloc) {
 		fclose(in);
 		return out;
 	}
+	out.cptr[out.len] = '\0';
 	fclose(in);
 	return out;
 }

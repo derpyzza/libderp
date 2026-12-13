@@ -60,6 +60,14 @@ static isize pad_align(const d_bucket * b) {
   return (isize)((a - p) / sizeof(isize));
 }
 
+void * darena_calloc (d_arena *buf, isize len) {
+  void * out = darena_alloc(buf, len);
+  if(!out) return NULL;
+
+  memset(out, 0, len);
+  return out;
+}
+
 void * darena_alloc (d_arena *buf, isize size) {
   if(size < 0) return NULL;
   isize words = (size + sizeof(isize) - 1) / sizeof(isize);

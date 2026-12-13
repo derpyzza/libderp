@@ -254,7 +254,8 @@ void dlog_func(DLogLevel log_level, const char* file, int line, const char* fmt,
 d_arena darena_init (isize size, d_allocator alloc);
 
 // allocates memory given an arena
-void * darena_alloc (d_arena *buf, isize len);
+void * darena_alloc  (d_arena *buf, isize len);
+void * darena_calloc (d_arena *buf, isize len);
 // clears an arena for the next use
 void darena_clear ( d_arena* buf );
 // frees all allocated memory
@@ -427,6 +428,60 @@ void _dbuf_clear ( dbuf_data data );
                           .cur = &(VECPTR)->cur,                               \
                           .elem_size = sizeof((TYPE)),                         \
                           .alloc = (VECPTR)->alloc})
+
+// === DJSON ===
+
+typedef enum {
+  DJSON_INVALID,
+  DJSON_OBJECT,
+  DJSON_ARRAY,
+  DJSON_STRING,
+  DJSON_NUMBER,
+  DJSON_TRUE,
+  DJSON_FALSE,
+  DJSON_NULL,
+  DJSON_COUNT
+} djson_type;
+
+typedef struct djson_node djson_node;
+
+struct djson_node {
+  dstr key;
+
+  union {
+    struct {
+      djson_node * items;
+      isize num_items;
+    } obj, arr;
+    dstr str;
+    f64  num;
+  } val;
+
+  djson_type type;
+};
+
+typedef struct djson_err {
+  isize line, col;
+  dstr msg;
+} djson_err;
+
+djson_node * djson_parse    ( const char* path, d_arena alloc, djson_err * err, bool strict );
+djson_node * djson_parse_mem( dstr data, d_arena alloc, djson_err * err, bool strict );
+
+// get child node from parent `par` with key `key`
+const djson_node * djson_get (const djson_node * par, dstr key);
+// get child node from parent `par` with index `idx`
+const djson_node * djson_at  (const djson_node * par, isize idx);
+
+bool djson_is (const djson_node * n, djson_type is);
+               
+bool djson_num (const djson_node * n, f64  * out);
+bool djson_str (const djson_node * n, dstr * out);
+bool djson_bool(const djson_node * n, bool * out);
+
+f64  djson_num_or (const djson_node * par, f64 def);
+dstr djson_str_or (const djson_node * par, dstr def);
+bool djson_bool_or(const djson_node * par, bool def);
 
 // === DSTR ===
 
