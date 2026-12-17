@@ -461,12 +461,13 @@ struct djson_node {
 };
 
 typedef struct djson_err {
-  isize line, col;
   dstr msg;
+  isize line, col;
+  bool had_err;
 } djson_err;
 
-djson_node * djson_parse    ( const char* path, d_arena alloc, djson_err * err, bool strict );
-djson_node * djson_parse_mem( dstr data, d_arena alloc, djson_err * err, bool strict );
+djson_node * djson_parse    ( const char* path, d_allocator alloc, djson_err * err, bool strict );
+djson_node * djson_parse_mem( dstr data, d_allocator alloc, djson_err * err, bool strict );
 
 // get child node from parent `par` with key `key`
 const djson_node * djson_get (const djson_node * par, dstr key);

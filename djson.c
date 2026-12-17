@@ -17,7 +17,7 @@ typedef struct parser {
   djson_err err;
   bool strict;
 
-  d_arena arena;
+  d_allocator alloc;
 } parser;
 
 static djson_node * _parse_array ( parser * p );
@@ -36,12 +36,13 @@ static void _emit_error(parser * p, const char* msg) {
   
   dstr out = { 0 };
   isize len = strlen(buf);
-  out.cptr = darena_calloc(&p->arena, len);
+  out.cptr = dalloc_calloc(p->alloc, len, 1);
   out.len = len;
   memcpy(out.cptr, buf, out.len);
   p->err.line = p->line;
   p->err.col = p->col;
   p->err.msg = out;
+  p->err.had_err = true;
 
   longjmp(p->err_jmp, 1);
 }
@@ -118,11 +119,11 @@ static djson_node * _parse_array ( parser * p ) {
 
   int count = 0;
   int cap = 8;
-  djson_node * children = darena_calloc(&p->arena, cap * sizeof(djson_node));
+  djson_node * children = dalloc_calloc(p->alloc, cap * sizeof(djson_node), 1);
   while(!_is_end(p) && _peek(p) != ']'){
     if(count >= cap) {
       cap *= 2;
-      djson_node * new = darena_calloc(&p->arena, cap * sizeof(djson_node));
+      djson_node * new = dalloc_calloc(p->alloc, cap * sizeof(djson_node), 1);
       if(!new) {
         _emit_error(p, "Memory allocation error");
         return NULL;
@@ -156,7 +157,7 @@ static djson_node * _parse_array ( parser * p ) {
   }
   _advance(p);
 
-  djson_node * arr = darena_calloc(&p->arena, sizeof(djson_node));
+  djson_node * arr = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
   arr->type = DJSON_ARRAY;
   arr->val.arr.items = children;
   arr->val.arr.num_items = count;
@@ -200,7 +201,7 @@ static djson_node * _parse_number ( parser * p ) {
 
   _advance_by(p, n);
 
-  djson_node *v = darena_calloc(&p->arena, sizeof(djson_node));
+  djson_node *v = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
   if (!v) {
     _emit_error(p, "Out of memory");
   }
@@ -222,7 +223,7 @@ static djson_node * _parse_object ( parser * p ) {
 
   int count = 0;
   int cap = 8;
-  djson_node * members = darena_calloc(&p->arena, cap * sizeof(djson_node));
+  djson_node * members = dalloc_calloc(p->alloc, cap * sizeof(djson_node), 1);
   if(!members) {
     _emit_error(p, "Memory allocation error");
     return NULL;
@@ -231,7 +232,7 @@ static djson_node * _parse_object ( parser * p ) {
   while(!_is_end(p) && _peek(p) != '}'){
     if(count >= cap) {
       cap *= 2;
-      djson_node * new = darena_calloc(&p->arena, cap * sizeof(djson_node));
+      djson_node * new = dalloc_calloc(p->alloc, cap * sizeof(djson_node), 1);
       if(!new) {
         _emit_error(p, "memory allocation error boooo im sleepy");
         return NULL;
@@ -253,7 +254,7 @@ static djson_node * _parse_object ( parser * p ) {
       key.len = p->ptr - first;
       // allocate key string on the arena so the keys can outlive the json
       // source
-      key.cptr = darena_calloc(&p->arena, key.len);
+      key.cptr = dalloc_calloc(p->alloc, key.len, 1);
       memcpy(key.cptr, first, key.len);
     } else {
       _emit_error(p, "Expected property key");
@@ -296,7 +297,7 @@ static djson_node * _parse_object ( parser * p ) {
   }
   _advance(p);
     
-  djson_node *v = darena_calloc(&p->arena, sizeof(djson_node));
+  djson_node *v = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
   if (!v) {
     _emit_error(p, "Memory allocation error");
     return NULL;
@@ -366,7 +367,7 @@ static dstr _parse_string_raw ( parser * p ) {
   }
   if (raw >= remaining) _emit_error(p, "Unterminated string");
 
-  char *buf = darena_alloc(&p->arena, raw > 0 ? raw : 1);
+  char *buf = dalloc_alloc(p->alloc, raw > 0 ? raw : 1);
   if (!buf) {
     _emit_error(p, "Out of memory");
   }
@@ -444,7 +445,7 @@ static dstr _parse_string_raw ( parser * p ) {
 
 static djson_node * _parse_string(parser *p) {
   dstr s = _parse_string_raw(p);
-  djson_node *v = darena_calloc(&p->arena, sizeof(djson_node));
+  djson_node *v = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
   if (!v) _emit_error(p, "Out of memory");
   v->type = DJSON_STRING;
   v->val.str = s;
@@ -463,21 +464,21 @@ static djson_node * _parse_value( parser * p ) {
 
   if ( _match(p, "true") ) {
     _advance_by(p, 4);
-    djson_node * node = darena_calloc(&p->arena, sizeof(djson_node));
+    djson_node * node = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
     node->type = DJSON_TRUE;
     return node;
   }
 
   if ( _match(p, "false") ) {
     _advance_by(p, 5);
-    djson_node * node = darena_calloc(&p->arena, sizeof(djson_node));
+    djson_node * node = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
     node->type = DJSON_FALSE;
     return node;
   }
 
   if ( _match(p, "null") ) {
     _advance_by(p, 4);
-    djson_node * node = darena_calloc(&p->arena, sizeof(djson_node));
+    djson_node * node = dalloc_calloc(p->alloc, sizeof(djson_node), 1);
     node->type = DJSON_NULL;
     return node;
   }
@@ -502,15 +503,14 @@ static djson_node * _parse_value( parser * p ) {
   return NULL;
 }
 
-djson_node * djson_parse    ( const char* path, d_arena arena, djson_err * err, bool strict ) {
-  d_allocator alloc = darena_make_allocator(&arena);
+djson_node * djson_parse ( const char* path, d_allocator alloc, djson_err * err, bool strict ) {
   dstr data = dfile_read_alloc(path, alloc);
-  return djson_parse_mem(data, arena, err, strict);
+  return djson_parse_mem(data, alloc, err, strict);
 }
 
-djson_node * djson_parse_mem( dstr data, d_arena arena, djson_err * err, bool strict) {
+djson_node * djson_parse_mem( dstr data, d_allocator alloc, djson_err * err, bool strict) {
   parser p = { 0 };
-  p.arena = arena;
+  p.alloc = alloc;
   p.src = data;
   p.ptr = data.cptr;
   p.line = 1;
